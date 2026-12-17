@@ -27,6 +27,39 @@
         }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .nagata-hero {
+            position: relative;
+            overflow: hidden;
+            background: #000;
+            color: white;
+            padding: 1.5rem;
+        }
+        @media (min-width: 640px) {
+            .nagata-hero { padding: 2.5rem; }
+        }
+        .nagata-hero > div {
+            position: relative;
+            max-width: 28rem;
+        }
+        .nagata-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: url("{{ url_for('static', filename='nagata-banner.png') }}") 50% 50% / 145% auto no-repeat;
+            transform: translateX(34%);
+            filter: blur(3px);
+            opacity: .82;
+            mask-image: linear-gradient(to right, transparent 16%, black 36%);
+        }
+        @media (max-width: 767px) {
+            .nagata-hero::before {
+                background-size: 235% auto;
+                transform: translateX(25%);
+                opacity: .29;
+            }
+        }
+    </style>
 </head>
 <body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col font-sans">
 
@@ -74,13 +107,13 @@
 
         <!-- Hero Section -->
         <div class="bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden mb-8">
-            <div class="bg-gradient-to-r from-black via-neutral-900 to-neutral-800 text-white p-6 sm:p-10 relative">
-                <div class="relative z-10 max-w-2xl">
+            <div class="nagata-hero">
+                <div>
                     <span class="inline-flex items-center space-x-2 text-xs font-semibold px-3 py-1 rounded-full bg-orange-500 text-white mb-3 uppercase tracking-wider">
                         <i class="fa-solid fa-fire"></i> We're Hiring!
                     </span>
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug">
-                        Bergabunglah Bersama Tim Barista & Staf Kafe Kami
+                        Bergabunglah Bersama Tim Barista &amp; Staf Kafe Kami
                     </h2>
                     <p class="mt-2 text-neutral-300 text-sm sm:text-base leading-relaxed">
                         Kami mencari individu bersemangat di industri Food & Beverage yang mencintai cita rasa kopi, berorientasi pada pelayanan pelanggan prima, dan siap berkembang bersama.
@@ -200,15 +233,6 @@
                             </div>
                         </div>
 
-                        <!-- Petunjuk Singkat -->
-                        <div class="rounded-xl bg-amber-50/80 p-4 border border-amber-200 text-xs text-stone-700 space-y-1">
-                            <div class="font-bold text-coffee-900 flex items-center space-x-1.5">
-                                <i class="fa-solid fa-circle-info text-amber-600"></i>
-                                <span>Tips Lolos Seleksi:</span>
-                            </div>
-                            <p>Pastikan CV Anda mencantumkan riwayat pengalaman kerja (barista, kasir, hospitality), keahlian khusus (latte art, manual brew, espresso), serta sertifikat relevan (SCA / sertifikasi barista).</p>
-                        </div>
-
                         <!-- Submit Button -->
                         <div class="pt-2">
                             <button type="submit" class="w-full flex justify-center items-center space-x-2 py-3.5 px-4 border border-transparent rounded-xl shadow-md text-sm font-bold text-white bg-black hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-neutral-900 transition duration-150">
@@ -221,20 +245,9 @@
             </div>
         </div>
 
-        <!-- Info Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-            <div class="p-4 bg-white rounded-2xl border border-stone-200 shadow-sm">
-                <div class="text-coffee-600 text-2xl mb-2"><i class="fa-solid fa-bolt"></i></div>
-                <h4 class="font-bold text-sm text-stone-800">Skrining Otomatis</h4>
-                <p class="text-xs text-stone-500 mt-1">Sistem ATS menganalisis keahlian dan kualifikasi secara objektif dan instan.</p>
-            </div>
-            <div class="p-4 bg-white rounded-2xl border border-stone-200 shadow-sm">
-                <div class="text-coffee-600 text-2xl mb-2"><i class="fa-solid fa-award"></i></div>
-                <h4 class="font-bold text-sm text-stone-800">Peluang Karir Terbuka</h4>
-                <p class="text-xs text-stone-500 mt-1">Tersedia posisi Barista, Kasir, dan Server dengan lingkungan kerja dinamis.</p>
-            </div>
-            <div class="p-4 bg-white rounded-2xl border border-stone-200 shadow-sm">
-                <div class="text-coffee-600 text-2xl mb-2"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="flex items-center justify-center gap-3 text-left">
+            <i class="text-coffee-600 text-xl fa-solid fa-shield-halved"></i>
+            <div>
                 <h4 class="font-bold text-sm text-stone-800">Data Terlindungi</h4>
                 <p class="text-xs text-stone-500 mt-1">Seluruh berkas dokumen lamaran disimpan secara aman dan terenkripsi.</p>
             </div>

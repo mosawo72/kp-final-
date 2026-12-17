@@ -3,6 +3,12 @@ import re
 import pdfplumber
 import docx
 
+KITCHEN_KEYWORDS = [
+    ("Cook / Kitchen Staff", 15, r"\b(?:cook|kitchen\s*staff?|staff?\s*dapur|juru\s*masak)\b"),
+    ("Cooking", 12, r"\b(?:cooking|memasak)\b"),
+    ("Plating", 7, r"\b(?:plating|penyajian\s+makanan)\b"),
+]
+
 # Syarat Eliminasi Wajib (Knockout Rule)
 # Minimal salah satu kata berikut harus ada di CV
 KNOCKOUT_PATTERNS = [
@@ -12,7 +18,8 @@ KNOCKOUT_PATTERNS = [
     r"\bcafe\b",
     r"\bkafe\b",
     r"\bf\s*&\s*b\b",
-    r"\bfood\s*(?:and|&)\s*beverage\b"
+    r"\bfood\s*(?:and|&)\s*beverage\b",
+    *(pattern for _, _, pattern in KITCHEN_KEYWORDS),
 ]
 
 # Bobot Kata Kunci Utama
@@ -23,7 +30,8 @@ KEYWORD_DEFINITIONS = [
     ("Espresso", 8, r"\bespresso\b"),
     ("Customer Service", 7, r"\bcustomer\s*service\b|\bpelayanan\s*pelanggan\b"),
     ("Kasir", 5, r"\bkasir\b|\bcashier\b"),
-    ("Hospitality", 5, r"\bhospitality\b")
+    ("Hospitality", 5, r"\bhospitality\b"),
+    *KITCHEN_KEYWORDS,
 ]
 
 def extract_text_from_pdf(file_path: str) -> str:
@@ -85,7 +93,7 @@ def evaluate_cv(file_path: str) -> tuple[int, list[str]]:
     text = raw_text.lower()
 
     # 1. KNOCKOUT RULE
-    # CV wajib mengandung minimal salah satu kata kunci knockout (kopi, coffee, barista, cafe, kafe, f&b)
+    # CV wajib mengandung minimal satu kata kunci kafe, F&B, atau dapur.
     has_knockout_match = any(re.search(pat, text, re.IGNORECASE) for pat in KNOCKOUT_PATTERNS)
     if not has_knockout_match:
         # Jika tidak ditemukan satu pun, langsung kembalikan skor 0 dan daftar kosong
