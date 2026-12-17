@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor Admin Rekrutmen | Nagata</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        coffee: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            200: '#eaddd7',
+                            500: '#8c5845',
+                            600: '#714131',
+                            700: '#5a3124',
+                            800: '#43241b',
+                            900: '#2e1913',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Top Admin Bar -->
+    <header class="bg-black text-white shadow-md sticky top-0 z-50 border-b border-neutral-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <img src="{{ url_for('static', filename='nagata-logo.png') }}" alt="Nagata" class="h-8 sm:h-9 w-auto object-contain">
+                <div class="h-6 w-px bg-neutral-700 hidden sm:block"></div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Dasbor Manajemen Rekrutmen</h1>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <a href="{{ url_for('index') }}" target="_blank" class="text-xs text-neutral-300 hover:text-white flex items-center space-x-1 transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span class="hidden sm:inline">Lihat Portal Publik</span>
+                </a>
+                <div class="h-4 w-px bg-neutral-700"></div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs bg-neutral-900 text-orange-400 font-semibold px-2.5 py-1 rounded-md border border-neutral-700 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-user-shield text-xs"></i>
+                        <span>Admin</span>
+                    </span>
+                    <a href="{{ url_for('logout') }}" class="inline-flex items-center space-x-1 text-xs bg-rose-600 hover:bg-rose-700 text-white font-medium px-3 py-1.5 rounded-lg transition shadow-sm">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden sm:inline">Logout</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-3">
+                    {% for category, message in messages %}
+                        <div class="p-4 rounded-2xl text-sm flex items-start space-x-3 shadow-sm border {% if category == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200{% elif category == 'danger' %}bg-rose-50 text-rose-800 border-rose-200{% else %}bg-amber-50 text-amber-800 border-amber-200{% endif %}">
+                            <span class="text-lg">
+                                {% if category == 'success' %}
+                                    <i class="fa-solid fa-circle-check"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                {% endif %}
+                            </span>
+                            <div class="flex-1 font-medium">{{ message }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Metric Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Pelamar -->
+            <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total Pelamar Masuk</p>
+                    <h3 class="text-2xl font-black text-stone-800 mt-1">{{ total_applicants }}</h3>
+                    <p class="text-xs text-stone-400 mt-0.5">Berkas dokumen diunggah</p>
+                </div>
+                <div class="w-12 h-12 bg-coffee-100 text-coffee-700 rounded-xl flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+
+            <!-- Sudah Diproses -->
+            <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Telah Dinilai</p>
+                    <h3 class="text-2xl font-black text-stone-800 mt-1">{{ processed_count }}</h3>
+                    <p class="text-xs text-stone-400 mt-0.5">Skor CV telah dihitung</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+            </div>
+
+            <!-- Kandidat Berkualifikasi (Skor > 0) -->
+            <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Lolos Knockout</p>
+                    <h3 class="text-2xl font-black text-emerald-600 mt-1">
+                        {{ applicants|selectattr('score', 'gt', 0)|list|length }}
+                    </h3>
+                    <p class="text-xs text-stone-400 mt-0.5">Memenuhi syarat industri F&B</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+            </div>
+
+            <!-- Status Pendaftaran -->
+            <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Status Portal</p>
+                    <div class="mt-1 flex items-center space-x-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold {% if is_open %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">
+                            <i class="fa-solid fa-circle text-[8px] mr-1.5 {% if is_open %}text-emerald-500 animate-pulse{% else %}text-rose-500{% endif %}"></i>
+                            {{ "DIBUKA" if is_open else "DITUTUP" }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-stone-400 mt-1 truncate max-w-[150px]" title="{{ setting['deadline'] }}">
+                        Deadline: {{ setting['deadline'].replace('T', ' ') }}
+                    </p>
+                </div>
+                <div class="w-12 h-12 {% if is_open %}bg-emerald-50 text-emerald-600{% else %}bg-rose-50 text-rose-600{% endif %} rounded-xl flex items-center justify-center text-xl">
+                    <i class="fa-solid {% if is_open %}fa-door-open{% else %}fa-door-closed{% endif %}"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Section: Panel Pengaturan Pendaftaran & Tombol Pemrosesan -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Panel Kontrol Pendaftaran (2 Kolom) -->
+            <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-stone-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-stone-100">
+                    <div>
+                        <h2 class="text-base font-bold text-stone-800 flex items-center space-x-2">
+                            <i class="fa-solid fa-sliders text-coffee-600"></i>
+                            <span>Panel Kontrol & Manajemen Batas Waktu</span>
+                        </h2>
+                        <p class="text-xs text-stone-500">Kelola jadwal penutupan pendaftaran atau buka/tutup secara instan</p>
+                    </div>
+                </div>
+
+                <form action="{{ url_for('update_settings') }}" method="POST" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        <!-- Input Deadline -->
+                        <div>
+                            <label for="deadline" class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                                Atur Tanggal & Jam Deadline (WIB)
+                            </label>
+                            <input type="datetime-local" name="deadline" id="deadline" value="{{ setting['deadline'] }}" required
+                                class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-stone-800 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-coffee-500 transition">
+                        </div>
+
+                        <!-- Update Deadline Button -->
+                        <div>
+                            <button type="submit" class="w-full bg-stone-800 hover:bg-stone-900 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Simpan Deadline Baru</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Tombol Aksi Buka / Tutup Manual -->
+                <div class="mt-4 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-xs text-stone-500">
+                        Saklar Manual: Pendaftaran saat ini <strong>{{ "Manual Ditutup" if setting['is_closed'] == 1 else "Mengikuti Deadline Otomatis" }}</strong>.
+                    </span>
+
+                    <form action="{{ url_for('update_settings') }}" method="POST" class="inline-flex space-x-2">
+                        <input type="hidden" name="deadline" value="{{ setting['deadline'] }}">
+                        {% if setting['is_closed'] == 1 %}
+                            <button type="submit" name="action_toggle" value="open" class="inline-flex items-center space-x-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-lock-open"></i>
+                                <span>Buka Pendaftaran Sekarang</span>
+                            </button>
+                        {% else %}
+                            <button type="submit" name="action_toggle" value="close" class="inline-flex items-center space-x-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl transition shadow-sm" onclick="return confirm('Apakah Anda yakin ingin menutup pendaftaran sekarang secara manual?')">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Tutup Pendaftaran Sekarang</span>
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+
+            <!-- Panel Tombol Eksekusi Sorter (1 Kolom) -->
+            <div class="bg-gradient-to-br from-neutral-900 to-black text-white rounded-3xl p-6 shadow-sm flex flex-col justify-between border border-neutral-800">
+                <div>
+                    <div class="w-10 h-10 bg-orange-500 text-white rounded-xl flex items-center justify-center text-lg mb-3 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white tracking-tight">Eksekusi Analisis & Penilaian CV</h3>
+                    <p class="text-xs text-neutral-300 mt-1.5 leading-relaxed">
+                        Sistem akan membaca isi seluruh file CV (.pdf/.docx), menerapkan Knockout Rule, bobot kata kunci barista/kafe, dan bonus pengalaman.
+                    </p>
+                </div>
+
+                <div class="mt-6">
+                    <form action="{{ url_for('process_ranking') }}" method="POST">
+                        <button type="submit" class="w-full bg-orange-500 hover:bg-orange-400 text-white font-extrabold py-3.5 px-4 rounded-xl text-sm transition shadow-lg flex items-center justify-center space-x-2 group">
+                            <i class="fa-solid fa-bolt text-white group-hover:scale-110 transition"></i>
+                            <span>Proses & Ranking Semua CV</span>
+                        </button>
+                    </form>
+                    <p class="text-[11px] text-neutral-400 text-center mt-2">Dijalankan kapan pun ada berkas pelamar baru masuk</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabel Hasil Peringkat -->
+        <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+            <!-- Table Header Bar -->
+            <div class="p-6 border-b border-stone-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-stone-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-ranking-star text-amber-500"></i>
+                        <span>Tabel Hasil Peringkat Kandidat</span>
+                    </h2>
+                    <p class="text-xs text-stone-500 mt-0.5">
+                        Urutan prioritas kandidat berdasarkan kesesuaian keahlian, pengalaman, dan sertifikasi.
+                    </p>
+                </div>
+                <div class="flex items-center space-x-2 text-xs">
+                    <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-green-100 text-green-800 font-semibold border border-green-200">
+                        <i class="fa-solid fa-trophy text-amber-500"></i>
+                        <span>Top 10 Highlight</span>
+                    </span>
+                    <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-stone-100 text-stone-600 font-medium">
+                        Total: {{ applicants|length }} Pelamar
+                    </span>
+                </div>
+            </div>
+
+            <!-- Table Responsive Container -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-stone-50 border-b border-stone-200 text-stone-600 text-xs uppercase font-bold tracking-wider">
+                            <th class="py-3.5 px-4 text-center w-24">Peringkat</th>
+                            <th class="py-3.5 px-6">Nama Lengkap</th>
+                            <th class="py-3.5 px-6">Kontak</th>
+                            <th class="py-3.5 px-6">Kata Kunci Terdeteksi & Evaluasi</th>
+                            <th class="py-3.5 px-4 text-center w-32">Total Skor</th>
+                            <th class="py-3.5 px-4 text-center w-36">Berkas CV</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-200">
+                        {% if applicants %}
+                            {% for applicant in applicants %}
+                                {% set rank = loop.index %}
+                                {% set is_top_10 = rank <= 10 and applicant.score > 0 %}
+                                <tr class="transition hover:bg-stone-50/80 {% if is_top_10 %}bg-green-50/80 hover:bg-green-100/60{% endif %}">
+                                    <!-- Kolom Peringkat -->
+                                    <td class="py-4 px-4 text-center">
+                                        <div class="flex flex-col items-center justify-center">
+                                            {% if rank == 1 and applicant.score > 0 %}
+                                                <span class="w-8 h-8 rounded-full bg-amber-400 text-amber-950 font-black flex items-center justify-center shadow text-sm">
+                                                    1
+                                                </span>
+                                            {% elif rank == 2 and applicant.score > 0 %}
+                                                <span class="w-8 h-8 rounded-full bg-stone-300 text-stone-800 font-black flex items-center justify-center shadow text-sm">
+                                                    2
+                                                </span>
+                                            {% elif rank == 3 and applicant.score > 0 %}
+                                                <span class="w-8 h-8 rounded-full bg-amber-700 text-amber-100 font-black flex items-center justify-center shadow text-sm">
+                                                    3
+                                                </span>
+                                            {% else %}
+                                                <span class="font-bold text-stone-500 text-sm">
+                                                    #{{ rank }}
+                                                </span>
+                                            {% endif %}
+
+                                            {% if is_top_10 %}
+                                                <span class="mt-1 inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-extrabold uppercase bg-emerald-600 text-white tracking-wide shadow-sm">
+                                                    Top 10
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+
+                                    <!-- Kolom Nama Lengkap -->
+                                    <td class="py-4 px-6 font-semibold text-stone-800">
+                                        <div class="flex items-center space-x-2">
+                                            <span>{{ applicant.full_name }}</span>
+                                            {% if rank <= 3 and applicant.score > 0 %}
+                                                <span class="text-amber-500 text-xs" title="Top Performer">
+                                                    <i class="fa-solid fa-star"></i>
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="text-[11px] text-stone-400 block font-normal mt-0.5">
+                                            Terkirim: {{ applicant.uploaded_at }}
+                                        </span>
+                                    </td>
+
+                                    <!-- Kolom Kontak -->
+                                    <td class="py-4 px-6 text-stone-600 text-xs">
+                                        <div class="inline-flex items-center space-x-1.5 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200">
+                                            {% if '@' in applicant.contact %}
+                                                <i class="fa-regular fa-envelope text-stone-400"></i>
+                                            {% else %}
+                                                <i class="fa-brands fa-whatsapp text-emerald-600"></i>
+                                            {% endif %}
+                                            <span class="font-medium text-stone-700">{{ applicant.contact }}</span>
+                                        </div>
+                                    </td>
+
+                                    <!-- Kolom Kata Kunci Terdeteksi -->
+                                    <td class="py-4 px-6">
+                                        {% if applicant.keywords_list %}
+                                            <div class="flex flex-wrap gap-1.5">
+                                                {% for kw in applicant.keywords_list %}
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium {% if 'Bonus' in kw or '2+' in kw or 'Sertifikasi' in kw %}bg-amber-100 text-amber-800 border border-amber-300{% else %}bg-emerald-50 text-emerald-700 border border-emerald-200{% endif %}">
+                                                        {{ kw }}
+                                                    </span>
+                                                {% endfor %}
+                                            </div>
+                                        {% elif applicant.score == 0 and processed_count > 0 %}
+                                            <span class="inline-flex items-center space-x-1 text-xs text-rose-600 font-semibold bg-rose-50 px-2.5 py-1 rounded-md border border-rose-200">
+                                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                                <span>Gugur: Knockout Rule (Tidak ada kata kunci dasar kafe/kopi)</span>
+                                            </span>
+                                        {% else %}
+                                            <span class="text-xs text-stone-400 italic">
+                                                Belum diproses (Tekan tombol "Proses & Ranking")
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Kolom Total Skor -->
+                                    <td class="py-4 px-4 text-center">
+                                        {% if applicant.score > 0 %}
+                                            <span class="inline-flex items-center px-3 py-1 rounded-xl text-sm font-black {% if is_top_10 %}bg-emerald-600 text-white shadow-sm{% else %}bg-stone-200 text-stone-800{% endif %}">
+                                                {{ applicant.score }} Poin
+                                            </span>
+                                        {% else %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-stone-100 text-stone-400 border border-stone-200">
+                                                0 Poin
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Kolom Unduh / Lihat CV -->
+                                    <td class="py-4 px-4 text-center">
+                                        <a href="{{ url_for('uploaded_file', filename=applicant.filename) }}" target="_blank"
+                                            class="inline-flex items-center space-x-1.5 text-xs bg-white hover:bg-stone-100 text-coffee-800 font-bold px-3 py-1.5 rounded-lg border border-stone-300 transition shadow-xs">
+                                            <i class="fa-solid fa-file-arrow-down text-coffee-600"></i>
+                                            <span>Lihat CV</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="py-12 px-6 text-center text-stone-400">
+                                    <div class="w-12 h-12 bg-stone-100 text-stone-300 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
+                                        <i class="fa-solid fa-folder-open"></i>
+                                    </div>
+                                    <p class="text-sm font-semibold text-stone-600">Belum ada pelamar yang mengirimkan berkas.</p>
+                                    <p class="text-xs text-stone-400 mt-1">Berkas CV yang masuk dari portal publik akan muncul otomatis di sini.</p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Footer Legend -->
+            <div class="p-4 bg-stone-50 border-t border-stone-200 text-xs text-stone-500 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-4">
+                    <span class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                        <span><strong>Top 10:</strong> Rekomendasi kandidat terbaik siap wawancara</span>
+                    </span>
+                    <span class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                        <span><strong>0 Poin:</strong> Gugur seleksi awal (Knockout)</span>
+                    </span>
+                </div>
+                <div class="text-stone-400">
+                    Sistem Penyortiran CV Kafe v1.0
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-200 text-stone-600 py-6 text-xs text-center border-t border-stone-300">
+        <p>&copy; 2026 Nagata Recruitment System.</p>
+    </footer>
+
+</body>
+</html>
